@@ -1,0 +1,4 @@
+.venv/
+jsl-raw.json
+__pycache__/
+*.tmp

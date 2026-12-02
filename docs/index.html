@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#242039">
+  <title>微盘100水位观测站 · 汐衡</title>
+  <meta name="description" content="跟踪微盘100样本股的市净率、总市值中位数和成交额占比。">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="history.css">
+  <link rel="stylesheet" href="benchmark.css">
+  <link rel="stylesheet" href="convertible.css">
+</head>
+<body><div style="padding:10px 20px;background:#eee8f7;color:#44385c;font-size:14px">GitHub Pages 版 · 可转债定时核验；微盘数据同步原站公开记录，最后日期以各图为准。<a href="https://github.com/mol492815-ops/tidemark/actions" target="_blank" rel="noopener">查看任务运行</a></div>
+  <header class="topbar">
+    <div class="wrap top-inner">
+      <a href="#overview" class="brand" aria-label="汐衡首页"><span class="brand-symbol" aria-hidden="true"><i></i><i></i><i></i><i></i></span>汐衡<span class="brand-en">Tidemark</span></a>
+      <nav aria-label="主导航">
+        <a href="#overview">水位总览</a><a href="#wind400">微盘400对照</a><a href="#convertible">可转债水位</a><a href="#history">历史数据</a><a href="#methods">指标说明</a>
+      </nav>
+      <button id="manage" class="top-action"><span data-icon="database"></span>数据管理</button>
+    </div>
+  </header>
+  <main class="wrap">
+    <section id="overview" hidden>
+      <div class="page-title"><div><h1>微盘100水位总览</h1><p>剔除科创板、北交所、ST（含 *ST）及退市整理股，按总市值取最小的 100 只</p></div>
+        <span class="market-tag"><i></i>A 股市场</span>
+      </div>
+      <div class="primary-grid">
+        <article class="hero">
+          <canvas id="waves" aria-hidden="true"></canvas>
+          <div class="hero-content">
+            <div class="hero-top"><span class="hero-symbol" data-icon="waves"></span><span id="hero-title">当前估值水位</span></div>
+            <div class="hero-number"><strong id="hero-value">—</strong><span>%</span></div>
+            <div class="hero-status"><span id="zone" class="zone"></span><span id="comparison">近十年分位</span></div>
+          </div>
+          <div class="hero-foot"><span id="hero-date"></span><span id="hero-diff"></span></div>
+        </article>
+        <article class="chart-card card">
+          <div class="chart-head"><h2>历史水位走势</h2><div class="periods" aria-label="图表时间范围"></div></div>
+          <div class="legends"><span><i class="line"></i><b id="chart-name"></b></span><button class="avg-toggle" id="avg" aria-pressed="true"><i class="line avg"></i><b id="ma-name"></b></button></div>
+          <div class="plot"><canvas id="chart" aria-label="历史分位走势，使用方向键查看观测值" tabindex="0"></canvas><div id="tooltip" class="tooltip" hidden></div></div>
+          <p id="coverage" class="coverage"></p>
+        </article>
+      </div>
+      <div class="section-title"><div><h2>核心指标</h2><span class="muted">选择指标查看水位走势</span></div><button class="text-link" id="method-link"><span data-icon="info"></span>计算口径</button></div>
+      <div class="metrics" id="metrics"></div>
+      <article class="card recent">
+        <div class="table-head"><h2>近期观测记录</h2><a href="#history" class="text-link">全部记录<span data-icon="list"></span></a></div>
+        <div class="table-scroll"><table><thead id="recent-head"></thead><tbody id="recent-body"></tbody></table></div>
+      </article>
+    </section>
+    <section id="wind400" hidden>
+      <div class="page-title"><div><h1>微盘 100 与微盘 400</h1><p id="bench-description">按相同剔除规则，比较每日最小 100 只与最小 400 只股票的十年指标。</p></div></div>
+      <div class="benchmark-grid">
+        <article class="card bench-trend">
+          <div class="bench-heading"><h2>指标走势对照</h2><label>查看日期 <select id="bench-date" aria-label="查看日期"></select></label></div>
+          <div class="bench-axis"><label for="bench-universe">对照组合</label><select id="bench-universe"><option value="custom">自编微盘400（相同规则）</option><option value="wind">万得微盘400（公开观测）</option></select></div>
+          <div class="bench-tabs" role="group" aria-label="对照指标"><button type="button" data-bench="size" aria-pressed="true">总市值中位数</button><button type="button" data-bench="pb" aria-pressed="false">市净率中位数</button><button type="button" data-bench="turnover" aria-pressed="false">成交额占比</button></div>
+          <div class="bench-pair"><div><span><i></i>微盘 100</span><strong id="bench-micro">—</strong></div><div><span><i></i><span id="bench-name">自编微盘 400</span></span><strong id="bench-wind">—</strong></div></div>
+          <div class="bench-axis"><label for="bench-mode">横轴</label><select id="bench-mode"><option value="calendar">实际日期</option><option value="observed">共同观测日（等距）</option></select></div>
+          <div class="bench-plot"><canvas id="bench-chart" tabindex="0" aria-describedby="bench-span bench-coverage" aria-label="两组原始指标对照走势，左右方向键切换日期"></canvas></div>
+          <div class="bench-navigator" id="bench-navigator" aria-label="拖动两端缩放，拖动中间平移时间范围">
+            <canvas id="bench-mini" aria-hidden="true"></canvas>
+            <div id="bench-window" tabindex="0" role="group" aria-label="平移时间范围">
+              <button id="bench-start" type="button" role="slider" aria-label="时间范围起点" data-edge="start"></button>
+              <button id="bench-end" type="button" role="slider" aria-label="时间范围终点" data-edge="end"></button>
+            </div>
+          </div>
+          <div class="bench-range-caption"><span id="bench-range-label" aria-live="polite"></span><button id="bench-range-reset" type="button" class="text-link">全部时间</button></div>
+          <p class="bench-coverage" id="bench-coverage"></p>
+          <p class="bench-meta" id="bench-pb-coverage" hidden></p>
+          <p class="bench-meta" id="bench-span"></p><p class="bench-caption" id="bench-note"></p><a id="bench-ref" class="text-link" target="_blank" rel="noopener">核对万得侧数据来源</a>
+        </article>
+        <article class="card bench-universe">
+          <h2>最小 100 只占多大比例？</h2>
+          <table aria-label="微盘100股票池覆盖变化"><thead><tr><th>观测日</th><th>合资格股票</th><th>100 只占比</th></tr></thead><tbody id="pool-timeline"></tbody></table>
+          <p id="pool-meaning"></p><details><summary>查看历年股票池</summary><div class="pool-scroll"><table aria-label="逐年股票池与覆盖比例"><thead><tr><th>交易日</th><th>合资格股票</th><th>占比</th></tr></thead><tbody id="pool-years"></tbody></table></div></details>
+        </article>
+      </div>
+      <article class="card bench-method"><div><h2>自编微盘400的每日口径</h2><p>每个交易日独立排序，剔除科创板、北交所、ST、*ST、退市整理股及正式暂停上市股票后，按总市值升序取400只，同市值按代码排序。微盘100为同一股票池的前100只。历史样本使用当时的证券状态，包含后来退市的公司。</p></div><div><h2>十年数据来源</h2><p>历史行情、停牌处理与微盘100共用同一份逐股归档；PB取公开数据源的当期估值，正值参与中位数。成交额占比使用相同的全A股当日成交额分母。不同来源的财务修订口径可能有差异。</p><a href="#methods" class="text-link">查看历史行情、证券状态与估值来源</a></div></article>
+      <article class="card bench-method"><div><h2>万得指数行情</h2><p id="bench-quote"></p><p id="bench-weighted"></p><details><summary>查看十年起点及历年点位</summary><div class="pool-scroll"><table aria-label="万得指数历年实际观测"><thead><tr><th>观测日</th><th>收盘点位</th></tr></thead><tbody id="wind-annual"></tbody></table></div></details></div><div><h2>两套选股规则</h2><p>微盘 100 每个交易日剔除科创板、北交所、ST、*ST 及退市整理股后，按总市值取最小的 100 只。万得微盘股指数从沪深上市公司中剔除 ST、*ST 及退市警示股票，按市值选 400 只，采用等权编制。自 2025 年 1 月 2 日起按月调样。</p><a id="bench-method-ref" class="text-link" target="_blank" rel="noopener">查看万得指数资料</a></div></article>
+    </section>
+    <section id="history" hidden>
+      <div class="page-title"><div><h1>历史数据</h1><p>按观测日期查询与导出指标记录</p></div></div>
+      <div id="history-tabs" class="view-tabs"></div><div id="history-body"></div>
+    </section>
+    <section id="methods" hidden>
+      <div class="page-title"><div><h1>指标说明</h1><p>了解数据来源、观测频率与分位计算方法</p></div></div>
+      <div class="method card"><h2>水位如何计算</h2><p>以每个观测日为终点，向前取十个自然年内的有效收盘记录。统计其中数值小于或等于当日指标的记录数，再除以窗口内的记录总数。资料起点附近使用截至当时已有的样本，悬停图表可查看比较天数。</p><div class="formula">十年分位 = 窗口中不高于当期数值的记录数 ÷ 窗口内有效记录数 × 100%</div><p>低于 20% 标为低水位，20% 至 40% 以下为偏低水位，40% 至 60% 以下为中性水位，60% 至 80% 以下为偏高水位，80% 及以上为高水位。区间仅描述样本内的位置。不同指标的起点、频率和样本量可在下方查看。</p><p>图中的均线取最近 20 个观测水位的算术平均，达到窗口长度后开始显示。切换图表时段仅改变展示范围。</p></div>
+      <article class="method card"><h2>微盘 100 如何选股</h2><p>每个观测日按当时的上市板块和证券状态剔除科创板、北交所、ST、*ST 及退市整理股，保留沪深主板与创业板 A 股。将剩余股票按当期总市值升序排列，取前 100 只。总市值取当日收盘值；停牌日的取值见历史数据说明。</p><p>每期使用各自的入选样本。市净率和市值中位数反映这批股票的典型水平，成交额占比反映这批股票占整个 A 股市场的交易份额。</p></article>
+      <article class="method card"><h2>收盘数据覆盖</h2><p id="history-coverage"></p><p>历史选股使用当天的简称、状态与总市值，包含后来退市的公司。普通临时停牌且缺少当日报价时，沿用停牌前最近可核实的市值，当日成交额为零。旧制度下正式暂停上市期间的股票剔除。北交所开市前，成交额分母取沪深 A 股，开市后加入北交所 A 股。</p><p class="archive-links"><a href="https://www.kaggle.com/datasets/jerry15119069480/a-stock-market-data-2010-2026" target="_blank" rel="noopener">逐股历史行情</a> <a href="https://huggingface.co/datasets/kinokokkaa/ashare-shsz-market-data/blob/main/data/sources/ashare_status_v2.zip" target="_blank" rel="noopener">逐日证券状态</a> <a href="https://huggingface.co/datasets/zzlmgg/Quant_DataLake/blob/main/01_Raw_Data/stock_data/basic_info/namechange.parquet" target="_blank" rel="noopener">历史简称变更</a> <a href="https://github.com/zzquant/zzshare/blob/main/FUNDAMENTALS.md" target="_blank" rel="noopener">历史 PB 字段说明</a> <a href="https://www.weipangu.com/" target="_blank" rel="noopener">近期市值排名</a></p><p>历史 PB 采用数据源记录的当期估值。不同来源采用的净资产披露日期或修订值可能不同，复算时应使用同一来源。</p><p>公开看板从云端历史库读取三项收盘指标，手机和电脑共享同一份记录。页面打开时和停留期间会检查更新。每个交易日以核验通过的收盘数据入库，待补日期在入库后参与分位计算。</p></article>
+      <div id="sources"></div>
+      <details id="members" class="method card" hidden><summary id="member-summary">查看成分股</summary><div class="table-scroll"><table><thead><tr><th>市值排序</th><th>证券代码</th><th>简称</th><th>总市值（亿元）</th></tr></thead><tbody id="member-body"></tbody></table></div></details>
+    </section>
+
+    <section id="convertible" hidden>
+      <div class="page-title"><div><h1>全市场可转债水位</h1><p>平均价格 · 中位数价格 · 成交额 · 换手率</p></div><span class="market-tag">可转债市场</span></div>
+      <div class="cb-note" id="cb-scope">正在读取实际数据覆盖区间…</div>
+      <div class="cb-controls"><label for="cb-series">数据口径</label><select id="cb-series"><option value="history">公开逐券复算 · 长期每日</option><option value="jsl">集思录原始 · 近期每日</option></select><label for="cb-stat-window">统计区间</label><select id="cb-stat-window"><option value="2017-01-01">全部可用历史（2017起）</option><option value="2021-01-01">2021年以来</option><option value="2022-08-01">2022年8月1日以来</option></select></div>
+      <div class="cb-controls"><label for="cb-date">观测日期</label><select id="cb-date" aria-label="可转债观测日期"></select><button id="cb-refresh">检查更新</button></div>
+      <p class="cb-status" id="cb-status" role="status" aria-live="polite">正在加载可转债数据…</p>
+      <article class="card cb-summary"><h2 id="cb-table-date">全市场可转债指标一览</h2><div class="table-scroll"><table class="cb-table"><thead><tr><th scope="col">指标</th><th scope="col">现值</th><th scope="col">历史百分位</th><th scope="col">最小值及日期</th><th scope="col">最大值及日期</th></tr></thead><tbody id="cb-table-body"></tbody></table></div><p class="cb-muted" id="cb-sample"></p></article>
+      <div class="cb-range"><div class="cb-controls"><label for="cb-from">图表起点</label><input type="date" id="cb-from"><label for="cb-to">终点</label><input type="date" id="cb-to"><button id="cb-range-apply">应用区间</button><button id="cb-reset">全部时间</button></div><output id="cb-range-text" aria-live="polite"></output><p class="cb-muted">缩放只改变图表显示范围，不改变统计区间和百分位。两侧纵轴不同，请按各自刻度读数。</p></div>
+      <article class="card cb-chart-card"><h2>平均价格与中位数价格</h2><p class="cb-muted">蓝线为平均价格（左轴），红线为中位数价格（右轴）。</p><div id="cb-prices" class="cb-chart" role="img" aria-label="可转债平均价格与中位数价格历史走势图"></div></article>
+      <article class="card cb-chart-card"><h2>成交额与换手率</h2><p class="cb-muted">蓝线为成交额（左轴），红线为换手率（右轴）。</p><div id="cb-trading" class="cb-chart" role="img" aria-label="可转债成交额与换手率历史走势图"></div></article>
+      <article class="card cb-chart-card"><h2>中位数价格与历史百分位</h2><div class="cb-thresholds" id="cb-median-levels"></div><div id="cb-median" class="cb-chart" role="img" aria-label="可转债中位数价格及历史百分位"></div></article>
+      <article class="card cb-chart-card"><h2>平均价格与历史百分位</h2><div class="cb-thresholds" id="cb-mean-levels"></div><div id="cb-mean" class="cb-chart" role="img" aria-label="可转债平均价格及历史百分位"></div></article>
+      <details class="card cb-methods"><summary>数据来源、历史覆盖与计算说明</summary>
+      <p><strong>长期每日序列：</strong>可用历史从2017-01-03开始，最新覆盖日期和交易日数以上方动态统计为准。缺日待核验，不插值。来源为<a href="https://github.com/ericxuzhesheng/Convertible-Bond-Pricing-Research/tree/abb13950912ea49bdfd676597f4d064b1b9fb809/backtest" target="_blank" rel="noopener">公开逐券历史存档（固定版本）</a>，包含后来退市的转债，不以今天的存续名单回溯。来源说明日行情来自Tushare，余额按公开披露日期对齐。</p>
+      <p><strong>复算规则：</strong>使用该日有有效价格且成交额大于零、已过上市首日且未退市的普通可转债。每一天重新确定样本，不做固定数量筛选。价格为未复权收盘价；平均价格为算术平均；中位数采用标准定义（奇数取中间一只，偶数取中间两只均值）。成交额为当日样本之和，原始万元换算成亿元。换手率＝当日成交额÷同日样本已公布剩余面值余额×100%。余额在新披露前沿用已知值，不代表每一天的实时转股后余额。零成交记录不参与当日统计，价格和成交额不插值、不向前填补。</p>
+      <p><strong>近期原始序列：</strong>来源为<a href="https://www.jisilu.cn/web/data/cb/index" target="_blank" rel="noopener">集思录公开数据</a>，按来源的原始均价、中位价、成交额及换手率展示。与长期复算在246个重叠交易日核对，均价最大差约0.00050元，成交额最大差约0.00546亿元；中位价最大差0.789元，换手率最大差0.0546个百分点。两种口径保持独立，不互相补点，不把短期集思录分位当成长周期分位。</p>
+      <p><strong>百分位：</strong>统计区间内不高于当前值的有效日数÷有效日数×100%。切换“2021年以来”会重算总表及所有分位。并列极值取最早日期。紫线只使用截至各历史日的数据；序列初期样本较少。5%、20%、80%、95%水平线使用所选观测日之前、当前统计区间内的全部样本计算，是回看参考线，不是过去每天已知的阈值。拖动时间轴只缩放图表，不改变统计区间。</p>
+      <p><strong>更新范围：</strong>GitHub Actions在北京时间工作日17:40、20:40、23:40及次日08:40检查公开数据，实际运行可能延迟。页面每5分钟检查已发布的JSON。长期复算等待公开逐券存档更新，截至日期单独标示；没有核实到同口径的新数据时不会用集思录数值冒充。综合百分位因参考图未披露权重暂不计算。</p>
+      <p><a href="convertible-history-audit.json" target="_blank" rel="noopener">查看覆盖及来源校验报告</a> · <a href="convertible-history.json" target="_blank" rel="noopener">查看逐日复算记录</a></p>
+      </details>
+    </section>
+    <footer><span class="footer-brand">汐衡 <span>/</span> 微盘100水位观测站</span><span>数据仅供研究参考</span></footer>
+  </main>
+  <dialog id="data-dialog"><div class="dialog-heading"><h2>数据管理</h2><button id="close-dialog" aria-label="关闭" data-icon="x"></button></div>
+    <h3>云端共享记录</h3><p id="sync-desc" role="status" aria-live="polite"></p><button class="primary" id="sync">检查数据更新</button>
+    <hr><h3>导入本地记录</h3><p>选择指标后导入按上述微盘 100 规则计算的 CSV。同日期记录以导入值为准，保存在当前浏览器。</p>
+    <label for="import-kind">目标指标</label><select id="import-kind"></select>
+    <span id="format-tip"></span><input id="file" type="file" accept=".csv,text/csv" hidden>
+    <div class="actions"><button id="pick-file">选择 CSV 文件</button><button id="reset" hidden>清除本地导入</button></div>
+    <p id="notice" role="status" aria-live="polite"></p>
+  </dialog>
+  <script src="micro100.js"></script><script src="decade.js"></script><script src="micro400.js"></script>
+  <script src="chart.js"></script><script src="history.js"></script><script src="data-manager.js"></script><script src="benchmark-data.js"></script><script src="benchmark.js"></script><script src="vendor/echarts.min.js"></script><script src="convertible.js"></script><script src="app.js"></script>
+</body>
+</html>
