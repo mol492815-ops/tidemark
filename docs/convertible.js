@@ -3,25 +3,26 @@
   let all=[],rows=[],charts=[],loaded=false,loading=false,asOf='',zoomStart=0,zoomEnd=100,refreshing=false;
   const datasets={}; let sourceKey='history',statStart='2017-01-01';
   const fmt=(v,n=2)=>Number.isFinite(v)?v.toFixed(n):'—';
-  function rank(values,v){return values.length?values.filter(x=>x<=v).length/values.length*100:null;}
+  function rank(values,v){const finite=values.filter(Number.isFinite);return finite.length&&Number.isFinite(v)?finite.filter(x=>x<=v).length/finite.length*100:null;}
   function quantile(values,p){const s=[...values].sort((a,b)=>a-b),i=(s.length-1)*p,k=Math.floor(i);return s[k]+(s[Math.ceil(i)]-s[k])*(i-k);}
-  function historicalRanks(key){const seen=[];return rows.map(r=>{seen.push(r[key]);return rank(seen,r[key]);});}
+  function historicalRanks(key){const seen=[];return rows.map(r=>{if(!Number.isFinite(r[key]))return null;seen.push(r[key]);return rank(seen,r[key]);});}
   function statusText(status){
     if(sourceKey==='history'){
-      const end=all.at(-1).date, pending=(datasets.jsl?.rows||[]).filter(r=>r.date>end);
-      const update=datasets.history.update;
-      $('cb-status').textContent=`长期序列截至 ${end}，来自公开逐券存档，每个交易日独立计算。`+(pending.length?` ${pending[0].date} 至 ${pending.at(-1).date} 共 ${pending.length} 个交易日待补，等待同口径逐券数据齐全。`:'')+(update?` 最近检查：${new Date(update.checkedAt).toLocaleString('zh-CN',{timeZone:'Asia/Shanghai',hour12:false})}（北京时间）。${update.status==='source_error'?'本次数据源核验未通过，保留已核验记录。':''}`:' 尚未取得云端检查记录。');
+      const end=all.at(-1).date, pending=(datasets.jsl?.rows||[]).filter(r=>r.date>end),full=all.filter(r=>Number.isFinite(r.turnover)).at(-1)?.date;
+      const update=datasets.extension?.checkedAt?datasets.extension:datasets.history.update;
+      $('cb-status').textContent=`均价、中位价及成交额截至 ${end}；长期换手率截至 ${full||'暂无'}。`+(full!==end?' 后续日期的已披露余额尚未独立核实，换手率留空；不会阻止价格更新。':'')+(pending.length?` 另有 ${pending.length} 个交易日的价格待核验。`:'')+(update?` 最近检查：${new Date(update.checkedAt).toLocaleString('zh-CN',{timeZone:'Asia/Shanghai',hour12:false})}（北京时间）。${update.status==='source_error'?'本次续算未通过核验，保留已核验记录。':''}`:'');
     }else $('cb-status').textContent=(status==='live'?'已核验公开源。':'显示已保存的集思录记录。')+' 当前记录截至 '+all.at(-1).date+'；仅纳入北京时间17:30后取得的当日记录。';
+    const latest=datasets.jsl?.rows?.at(-1);if(latest&&$('cb-latest'))$('cb-latest').textContent=`最新收盘 · ${latest.date} · 集思录原始口径：均价 ${fmt(latest.mean,3)} 元，中位价 ${fmt(latest.median,3)} 元，成交额 ${fmt(latest.volume)} 亿元，换手率 ${fmt(latest.turnover)}%。此处换手率不用于补算长期百分位。`;
   }
   function summary(){
     rows=all.filter(r=>r.date<=asOf&&r.date>=statStart);if(!rows.length)return;
     const last=rows.at(-1);
     $('cb-table-date').textContent=last.date+' · 全市场可转债指标一览';
     $('cb-scope').textContent=`实际统计区间 ${rows[0].date} 至 ${last.date}，共 ${rows.length.toLocaleString('en-US')} 个交易日。`+(sourceKey==='history'?'公开逐券复算，与集思录原始序列分开展示。可用历史最早为2017-01-03，尚不足完整十年。':'集思录原始序列只覆盖近期；长期数据请切换“公开逐券复算”。');
-    $('cb-sample').textContent=`当日样本 ${last.count} 只 · 剩余规模 ${fmt(last.amount)} 亿元 · 综合百分位暂不计算：参考图未披露权重。`;
+    $('cb-sample').textContent=`当日样本 ${last.count} 只 · `+(Number.isFinite(last.amount)?`剩余规模 ${fmt(last.amount)} 亿元`:'已披露余额待核验，长期换手率及其当日分位暂缺')+(last.priceSource?'。价格由新浪逐券日线续算；成交额采用集思录公开汇总（保留0.01亿元精度），样本数和均价逐日核验。':'。')+' 综合百分位暂不计算。';
     $('cb-table-body').innerHTML=metrics.map(([k,name,unit,digits],i)=>{
-      const values=rows.map(r=>r[k]),lo=rows.reduce((a,b)=>a[k]<=b[k]?a:b),hi=rows.reduce((a,b)=>a[k]>=b[k]?a:b);
-      return `<tr class="${i<2?'price-row':'heat-row'}"><th scope="row">${name}（${unit}）</th><td><strong>${fmt(last[k],digits)}</strong></td><td class="cb-percent">${fmt(rank(values,last[k]),1)}%</td><td>${fmt(lo[k],digits)}<small>${lo.date}</small></td><td>${fmt(hi[k],digits)}<small>${hi.date}</small></td></tr>`;
+      const observed=rows.filter(r=>Number.isFinite(r[k])),values=observed.map(r=>r[k]),lo=observed.reduce((a,b)=>a[k]<=b[k]?a:b,observed[0]),hi=observed.reduce((a,b)=>a[k]>=b[k]?a:b,observed[0]);
+      return `<tr class="${i<2?'price-row':'heat-row'}"><th scope="row">${name}（${unit}）<small>有效 ${observed.length} 日</small></th><td><strong>${fmt(last[k],digits)}</strong>${Number.isFinite(last[k])?'':'<small>余额待核验</small>'}</td><td class="cb-percent">${Number.isFinite(last[k])?fmt(rank(values,last[k]),1)+'%':'—'}</td><td>${fmt(lo?.[k],digits)}<small>${lo?.date||'—'}</small></td><td>${fmt(hi?.[k],digits)}<small>${hi?.date||'—'}</small></td></tr>`;
     }).join('');
     for(const id of ['cb-from','cb-to']){$(id).min=rows[0].date;$(id).max=last.date;}
     updateRangeLabels();
@@ -58,7 +59,9 @@
   }
   function adopt(data){
     const keepLatest=!asOf||asOf===all.at(-1)?.date;
-    const valid=data.rows?.filter(r=>/^\d{4}-\d{2}-\d{2}$/.test(r.date)&&metrics.every(([k])=>typeof r[k]==='number'&&Number.isFinite(r[k])));
+    let candidates=data.rows||[];
+    if(sourceKey==='history'){const last=candidates.at(-1)?.date||'';candidates=[...candidates,...(datasets.extension?.rows||[]).filter(r=>r.date>last)];}
+    const valid=candidates.filter(r=>/^\d{4}-\d{2}-\d{2}$/.test(r.date)&&['mean','median','volume'].every(k=>Number.isFinite(r[k]))&&(Number.isFinite(r.turnover)||r.turnover===null));
     if(!valid?.length)throw Error('No convertible data');
     all=valid.sort((a,b)=>a.date.localeCompare(b.date));
     if(keepLatest)asOf=all.at(-1).date;
@@ -69,8 +72,8 @@
   }
   async function refresh(){
     if(refreshing)return;refreshing=true;$('cb-refresh').disabled=true;
-    try{const results=await Promise.allSettled(['convertible-history.json','convertible-data.json'].map(async url=>{const response=await fetch(url,{signal:AbortSignal.timeout(18000)});if(!response.ok)throw Error();return response.json();}));
-      for(const [i,result] of results.entries())if(result.status==='fulfilled')datasets[i===0?'history':'jsl']=result.value;
+    try{const results=await Promise.allSettled(['convertible-history.json','convertible-data.json','convertible-price-extension.json'].map(async url=>{const response=await fetch(url+'?checked='+Date.now(),{cache:'no-store',signal:AbortSignal.timeout(18000)});if(!response.ok)throw Error();return response.json();}));
+      for(const [i,result] of results.entries())if(result.status==='fulfilled')datasets[['history','jsl','extension'][i]]=result.value;
       adopt(datasets[sourceKey]);
     }
     catch{if(all.length)statusText('cached');else $('cb-status').textContent='数据暂时无法加载，请点击检查更新重试。';}

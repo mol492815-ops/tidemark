@@ -40,6 +40,10 @@ jobs:
         id: update
         continue-on-error: true
         run: node scripts/update.mjs
+      - name: Continue daily prices independently
+        id: prices
+        continue-on-error: true
+        run: python scripts/extend-prices.py
       - name: Validate updated data
         run: node scripts/validate.mjs
       - name: Commit archives and check status
@@ -58,7 +62,7 @@ jobs:
       - uses: actions/deploy-pages@v4
         id: deployment
       - name: Report incomplete source check
-        if: steps.update.outcome == 'failure'
+        if: steps.update.outcome == 'failure' || steps.prices.outcome == 'failure'
         run: |
           echo 'Source check incomplete; last verified data and status were published.' >> "$GITHUB_STEP_SUMMARY"
           exit 1

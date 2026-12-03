@@ -98,9 +98,9 @@
     <section id="convertible" hidden>
       <div class="page-title"><div><h1>全市场可转债水位</h1><p>平均价格 · 中位数价格 · 成交额 · 换手率</p></div><span class="market-tag">可转债市场</span></div>
       <div class="cb-note" id="cb-scope">正在读取实际数据覆盖区间…</div>
-      <div class="cb-controls"><label for="cb-series">数据口径</label><select id="cb-series"><option value="history">公开逐券复算 · 长期每日</option><option value="jsl">集思录原始 · 近期每日</option></select><label for="cb-stat-window">统计区间</label><select id="cb-stat-window"><option value="2017-01-01">全部可用历史（2017起）</option><option value="2021-01-01">2021年以来</option><option value="2022-08-01">2022年8月1日以来</option></select></div>
+      <div class="cb-controls"><label for="cb-series">数据口径</label><select id="cb-series"><option value="history">逐券复算与续算 · 长期每日</option><option value="jsl">集思录原始 · 近期每日</option></select><label for="cb-stat-window">统计区间</label><select id="cb-stat-window"><option value="2017-01-01">全部可用历史（2017起）</option><option value="2021-01-01">2021年以来</option><option value="2022-08-01">2022年8月1日以来</option></select></div>
       <div class="cb-controls"><label for="cb-date">观测日期</label><select id="cb-date" aria-label="可转债观测日期"></select><button id="cb-refresh">检查更新</button></div>
-      <p class="cb-status" id="cb-status" role="status" aria-live="polite">正在加载可转债数据…</p>
+      <p id="cb-latest" class="card" style="padding:16px;line-height:1.7" aria-live="polite">正在读取最新收盘快照…</p><p class="cb-status" id="cb-status" role="status" aria-live="polite">正在加载可转债数据…</p>
       <article class="card cb-summary"><h2 id="cb-table-date">全市场可转债指标一览</h2><div class="table-scroll"><table class="cb-table"><thead><tr><th scope="col">指标</th><th scope="col">现值</th><th scope="col">历史百分位</th><th scope="col">最小值及日期</th><th scope="col">最大值及日期</th></tr></thead><tbody id="cb-table-body"></tbody></table></div><p class="cb-muted" id="cb-sample"></p></article>
       <div class="cb-range"><div class="cb-controls"><label for="cb-from">图表起点</label><input type="date" id="cb-from"><label for="cb-to">终点</label><input type="date" id="cb-to"><button id="cb-range-apply">应用区间</button><button id="cb-reset">全部时间</button></div><output id="cb-range-text" aria-live="polite"></output><p class="cb-muted">缩放只改变图表显示范围，不改变统计区间和百分位。两侧纵轴不同，请按各自刻度读数。</p></div>
       <article class="card cb-chart-card"><h2>平均价格与中位数价格</h2><p class="cb-muted">蓝线为平均价格（左轴），红线为中位数价格（右轴）。</p><div id="cb-prices" class="cb-chart" role="img" aria-label="可转债平均价格与中位数价格历史走势图"></div></article>
@@ -112,7 +112,7 @@
       <p><strong>复算规则：</strong>使用该日有有效价格且成交额大于零、已过上市首日且未退市的普通可转债。每一天重新确定样本，不做固定数量筛选。价格为未复权收盘价；平均价格为算术平均；中位数采用标准定义（奇数取中间一只，偶数取中间两只均值）。成交额为当日样本之和，原始万元换算成亿元。换手率＝当日成交额÷同日样本已公布剩余面值余额×100%。余额在新披露前沿用已知值，不代表每一天的实时转股后余额。零成交记录不参与当日统计，价格和成交额不插值、不向前填补。</p>
       <p><strong>近期原始序列：</strong>来源为<a href="https://www.jisilu.cn/web/data/cb/index" target="_blank" rel="noopener">集思录公开数据</a>，按来源的原始均价、中位价、成交额及换手率展示。与长期复算在246个重叠交易日核对，均价最大差约0.00050元，成交额最大差约0.00546亿元；中位价最大差0.789元，换手率最大差0.0546个百分点。两种口径保持独立，不互相补点，不把短期集思录分位当成长周期分位。</p>
       <p><strong>百分位：</strong>统计区间内不高于当前值的有效日数÷有效日数×100%。切换“2021年以来”会重算总表及所有分位。并列极值取最早日期。紫线只使用截至各历史日的数据；序列初期样本较少。5%、20%、80%、95%水平线使用所选观测日之前、当前统计区间内的全部样本计算，是回看参考线，不是过去每天已知的阈值。拖动时间轴只缩放图表，不改变统计区间。</p>
-      <p><strong>更新范围：</strong>GitHub Actions在北京时间工作日17:40、20:40、23:40及次日08:40检查公开数据，实际运行可能延迟。页面每5分钟检查已发布的JSON。长期复算等待公开逐券存档更新，截至日期单独标示；没有核实到同口径的新数据时不会用集思录数值冒充。综合百分位因参考图未披露权重暂不计算。</p>
+      <p><strong>独立逐日续算：</strong>历史存档未更新时，从东方财富取得完整上市退市名单，使用新浪未复权逐券日线按原规则计算均价和标准中位价；上市首日、退市后及无有效成交的记录不计入。续算前要求历史重叠日精确一致、新增日样本数及均价与集思录汇总一致。续算成交额采用集思录全市场公开汇总，精度为0.01亿元，保留来源标记。尚未独立核实已披露余额的日期，长期换手率留空，分位只使用该指标的有效记录。最新集思录四项指标另行展示，不把其换手率拼接到长期序列。<a href="convertible-live-audit.json">查看逐券续算核验明细</a>。</p><p><strong>更新范围：</strong>GitHub Actions在北京时间工作日17:40、20:40、23:40及次日08:40检查公开数据，实际运行可能延迟。页面每5分钟检查已发布的JSON。长期复算等待公开逐券存档更新，截至日期单独标示；没有核实到同口径的新数据时不会用集思录数值冒充。综合百分位因参考图未披露权重暂不计算。</p>
       <p><a href="convertible-history-audit.json" target="_blank" rel="noopener">查看覆盖及来源校验报告</a> · <a href="convertible-history.json" target="_blank" rel="noopener">查看逐日复算记录</a></p>
       </details>
     </section>
@@ -127,6 +127,6 @@
     <p id="notice" role="status" aria-live="polite"></p>
   </dialog>
   <script src="micro100.js"></script><script src="decade.js"></script><script src="micro400.js"></script>
-  <script src="chart.js"></script><script src="history.js"></script><script src="data-manager.js"></script><script src="benchmark-data.js"></script><script src="benchmark.js"></script><script src="vendor/echarts.min.js?v=bf4a2235"></script><script src="convertible.js"></script><script src="app.js"></script>
+  <script src="chart.js"></script><script src="history.js"></script><script src="data-manager.js"></script><script src="benchmark-data.js"></script><script src="benchmark.js"></script><script src="vendor/echarts.min.js?v=bf4a2235"></script><script src="convertible.js?v=dec3-independent"></script><script src="app.js"></script>
 </body>
 </html>
